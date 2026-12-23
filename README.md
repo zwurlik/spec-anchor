@@ -1,0 +1,53 @@
+# Spec-Anchor
+
+An Antigravity plugin for iterative, multi-release software development using the **Spec-Anchor + Vertical Slices** workflow.
+
+It separates **living system truth** (`docs/spec.md`, `docs/status.md`) from **immutable per-release packages** (`docs/releases/vX.Y-<slug>/`), so every new release computes an explicit change delta and impact map before updating the specification and slicing implementation.
+
+## What's Included
+
+**Skills only** — no global `always_on` rules are injected into repositories that do not use Spec-Anchor.
+
+- **`spec-anchor`** — On-demand workflow runner with phase references and templates for States `0–9` plus a `Patch/Hotfix` fast-track lane.
+- **`spec-anchor-help`** — One-shot reference card (`/spec-anchor-help`) with ready-to-use prompts and a contextual read-only summary of `docs/status.md`.
+
+## Installation
+
+Copy or clone this directory into your global Antigravity plugins folder:
+
+- **macOS / Linux:** `~/.gemini/config/plugins/spec-anchor/`
+- **Windows:** `%USERPROFILE%\.gemini\config\plugins\spec-anchor\`
+
+Antigravity discovers the plugin automatically on the next turn. You can toggle it anytime from **Customizations → Plugins**.
+
+## Repository `docs/` Layout
+
+```text
+docs/
+├── workflow.md                  # Lean project-specific guide
+├── spec.md                      # Living Spec: single source of truth
+├── status.md                    # Global dashboard (active release + history)
+└── releases/
+    └── vX.Y-<slug>/             # Frozen at Git tag vX.Y.Z
+        ├── design.org           # Release concept, LOCKED decisions, Out of Scope
+        ├── delta.md             # Change spec & Impact Map (v1.1+)
+        ├── roadmap.md           # Vertical slices covering only the delta
+        └── status.md            # Release progress & verification log
+```
+
+Small bugfixes that restore already-specified behavior use the **Patch/Hotfix** lane: no folder under `docs/releases/`, just fix + regression test + history row in `docs/status.md` + tag `vX.Y.Z`.
+
+## Quickstart
+
+- **Show cheat-sheet & current repo state:** `/spec-anchor-help`
+- **Bootstrap a new repository:** `Bootstrap Spec-Anchor docs and rule in this repository`
+- **Plan the next release:** `Start release v1.1-polish design` → `Write delta.md and update docs/spec.md`
+- **Run a slice:** `Implement Slice 1.1.1` → `Run the verification gate for Slice 1.1.1`
+- **Close a release:** `Prepare close checklist for release v1.1-polish`
+
+## Design Principles
+
+- Pure semantic filenames (no numeric prefixes)
+- Monotonic invariant IDs (`INV-xx`, never recycled)
+- Tool-agnostic and language-matching (adapts generated docs to the repository's existing language)
+- Safe Git policy (never runs `git commit`, `git tag`, or `git push` without explicit confirmation)
