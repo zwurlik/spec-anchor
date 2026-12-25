@@ -28,9 +28,9 @@ docs/
 ├── spec.md                      # Living Spec: single source of truth
 ├── status.md                    # Global dashboard (active release + history)
 └── releases/
-    └── vX.Y-<slug>/             # Frozen at Git tag vX.Y.Z
-        ├── design.org           # Release concept, LOCKED decisions, Out of Scope
-        ├── delta.md             # Change spec & Impact Map (v1.1+)
+    └── vX.Y-<slug>/             # Frozen at Git tag vX.Y.0
+        ├── design.md            # Release concept, LOCKED decisions, Out of Scope
+        ├── delta.md             # Change spec & Impact Map (after initial spec)
         ├── roadmap.md           # Vertical slices covering only the delta
         └── status.md            # Release progress & verification log
 ```

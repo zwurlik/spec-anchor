@@ -17,8 +17,9 @@ or run mutating git commands.
 Check whether `docs/status.md` exists in the active workspace:
 
 - **If it exists:** read it (read-only) and append a 2-line **This Repository**
-  footer reporting the active release (or last verified baseline) and the
-  single next recommended prompt.
+  footer reporting **Active Release** (its `State` during States 1–5 and
+  `Current slice` during States 6–8, or **Last Verified Baseline** when
+  `None`) and the single next recommended prompt.
 - **If it does not exist:** append a 1-line **This Repository** footer noting
   that Spec-Anchor is not bootstrapped yet and suggesting the State 0 prompt.
 
@@ -27,9 +28,9 @@ Check whether `docs/status.md` exists in the active workspace:
 - **Living truth:** `docs/spec.md` (binding contract), `docs/status.md`
   (dashboard: active release + history), `docs/workflow.md` (repo-specific
   commands & conventions).
-- **Per-release package (frozen at tag `vX.Y.Z`):**
-  `docs/releases/vX.Y-<slug>/{design.org, delta.md, roadmap.md, status.md}`
-  (`delta.md` starts from `v1.1+`).
+- **Per-release package (frozen at tag `vX.Y.0`):**
+  `docs/releases/vX.Y-<slug>/{design.md, delta.md, roadmap.md, status.md}`
+  (`delta.md` is used on every release after `docs/spec.md` exists).
 
 ## Workflow States & Starter Prompts
 
@@ -49,7 +50,7 @@ Check whether `docs/status.md` exists in the active workspace:
 
 ## Golden Rules
 
-1. **Delta before spec edit (`v1.1+`):** map impact in `delta.md` first, update `docs/spec.md` in-place, and audit with `git diff <prev-tag> -- docs/spec.md`.
+1. **Delta before spec edit (after initial spec):** map impact in `delta.md` first, update `docs/spec.md` in-place, and audit with `git diff <prev-tag> -- docs/spec.md`.
 2. **Monotonic `INV-xx` IDs:** never recycle IDs; mark revisions `[rev vX.Y]` and removals `DEPRECATED`.
 3. **Anti-drift + full regression:** fix audit deviations in code (update `docs/spec.md` only for real gaps) and run the full test suite on every gate.
 4. **Safe Git policy:** `git commit`, `git tag`, and `git push` are always reviewed and executed by the user.

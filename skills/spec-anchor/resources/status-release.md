@@ -2,7 +2,7 @@
 
 > **Last updated:** YYYY-MM-DD
 > **Roadmap:** [`roadmap.md`](./roadmap.md)
-> **Delta:** [`delta.md`](./delta.md)
+> **Delta:** [`delta.md`](./delta.md) *(omit on initial baseline release)*
 > **Binding spec:** [`docs/spec.md`](../../spec.md)
 
 ## Slice Summary
@@ -21,7 +21,7 @@
 ## Automated Verification
 
 - **Last test run (`YYYY-MM-DD`):** `<N>/<N>` passing (`0` failures)
-- **Last build / export (`YYYY-MM-DD`):** `<status>`
+- **Last build / package (`YYYY-MM-DD`):** `<status>`
 
 ## Open Notes / Risks
 

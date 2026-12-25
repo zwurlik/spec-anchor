@@ -1,7 +1,7 @@
 # Release Delta — `vX.Y-<slug>`
 
 > **Baseline Git tag:** `vPrev`
-> **Design source:** [`design.org`](./design.org)
+> **Design source:** [`design.md`](./design.md)
 > **Target spec:** [`docs/spec.md`](../../spec.md)
 
 ## 1. Contractual Delta
@@ -18,7 +18,7 @@
 
 ## 3. Migrations (Data, Config, Assets)
 
-- `<schema version bumps, save-file migrations, config keys, or "None">`
+- `<schema version bumps, data migrations, config keys, or "None">`
 
 ## 4. Code & Test Impact Map
 

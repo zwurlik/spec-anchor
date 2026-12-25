@@ -8,18 +8,20 @@
 
 - **State:** None (ready to start the next release).
 
+*(While a release is active, record `- **Release:** \`vX.Y-<slug>\`` and `- **State:** \`State N (<phase>)\``, plus from State 6+ `- **Status log:** [\`status.md\`](./releases/vX.Y-<slug>/status.md)` and `- **Current slice:** \`Slice X.Y.N\``.)*
+
 ## Last Verified Baseline
 
-- **Version:** `v0.1.0` (`—`)
-- **Verified on:** YYYY-MM-DD
-- **Automated tests:** `<N>/<N>` passing (`0` failures)
-- **Build / Export:** `<status>`
+- **Version:** None
+- **Verified on:** —
+- **Automated tests:** —
+- **Build / Package:** —
 
 ## Release & Patch History
 
 | Version | Type | Folder | Git Tag | Status | Log |
 | --- | --- | --- | --- | --- | --- |
-| `v1.0-mvp` | `release` | `docs/releases/v1.0-mvp/` | `v1.0.0` | `VERIFIED` | [`status.md`](./releases/v1.0-mvp/status.md) |
+| — | — | — | — | — | — |
 
 ## Cross-Cutting Notes / Open Debt
 

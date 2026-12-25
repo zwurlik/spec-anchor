@@ -1,6 +1,6 @@
 # Roadmap — Vertical Slices (`vX.Y-<slug>`)
 
-> **Binding sources:** [`delta.md`](./delta.md) and [`docs/spec.md`](../../spec.md).
+> **Binding sources:** [`delta.md`](./delta.md) *(omit on initial baseline release)* and [`docs/spec.md`](../../spec.md).
 > Scope strictly covers the release delta. Each slice closes only after implementation, full regression tests, and anti-drift audit.
 
 ---
