@@ -9,7 +9,7 @@ It separates **living system truth** (`docs/spec.md`, `docs/status.md`) from **i
 **Skills only** — no global `always_on` rules are injected into repositories that do not use Spec-Anchor.
 
 - **`spec-anchor`** — On-demand workflow runner with phase references and templates for States `0–9` plus a `Patch/Hotfix` fast-track lane.
-- **`spec-anchor-help`** — One-shot reference card (`/spec-anchor-help`) with ready-to-use prompts and a contextual read-only summary of `docs/status.md`.
+- **`spec-anchor-help`** — One-shot reference card (`/spec-anchor-help`) with a compact ASCII flow and contextual read-only summary of `docs/status.md`, plus `/spec-anchor-help diagram` for an interactive state flowchart highlighting the repo's current step (with Mermaid fallback).
 
 ## Installation
 
@@ -37,9 +37,35 @@ docs/
 
 Small bugfixes that restore already-specified behavior use the **Patch/Hotfix** lane: no folder under `docs/releases/`, just fix + regression test + history row in `docs/status.md` + tag `vX.Y.Z`.
 
+## Workflow State Flow
+
+```mermaid
+flowchart LR
+  S0["0 · Bootstrap"] -->|ready| IDLE(["IDLE (Active: None)"])
+  IDLE -->|vX.Y| S1["1 · Design"]
+  S1 -.->|DRAFT| S1
+  S1 -->|LOCKED| S2["2 · Spec / Delta"]
+  S2 --> S3["3 · Audit Spec"]
+  S3 -.->|"Gap / diff"| S2
+  S3 -->|OK| S4["4 · Roadmap"]
+  S4 --> S5["5 · Audit Roadmap"]
+  S5 -.->|"Gap / cycles"| S4
+  S5 --> S6["6 · Init Status"]
+  subgraph LOOP["Vertical Slices Loop (X.Y.N)"]
+    S7["7 · Slice (IN_REVIEW)"] --> S8["8 · Gate (VERIFIED)"]
+    S8 -.->|"Fail / next slice"| S7
+  end
+  S6 --> S7
+  S8 -->|All VERIFIED| S9["9 · Close (tag vX.Y.0)"]
+  S9 -->|"Active: None"| IDLE
+  IDLE -.->|Bugfix| PATCH["Patch / Hotfix"]
+  PATCH -.->|vX.Y.Z| IDLE
+```
+
 ## Quickstart
 
 - **Show cheat-sheet & current repo state:** `/spec-anchor-help`
+- **Show interactive state flowchart:** `/spec-anchor-help diagram`
 - **Auto-detect next step (with confirmation):** `/spec-anchor next` (or `/spec-anchor`)
 - **Bootstrap a new repository:** `/spec-anchor bootstrap`
 - **Plan the next release:** `/spec-anchor design v1.1-polish` → `/spec-anchor spec` → `/spec-anchor audit-spec` → `/spec-anchor roadmap` → `/spec-anchor audit-roadmap` → `/spec-anchor init-status`

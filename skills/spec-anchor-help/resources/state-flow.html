@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spec-Anchor — State Flow</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .flow-node {
+      cursor: pointer;
+      transition: opacity 0.2s ease, transform 0.15s ease;
+    }
+    .flow-node rect.node-bg {
+      transition: stroke-width 0.15s ease, stroke 0.15s ease, fill 0.15s ease;
+    }
+    .flow-node:focus {
+      outline: none;
+    }
+    .flow-node.is-current rect.node-bg {
+      stroke: var(--primary);
+      stroke-width: 2.25;
+    }
+    .flow-node:focus-visible rect.node-bg,
+    .flow-node.is-selected rect.node-bg {
+      stroke: var(--primary) !important;
+      stroke-width: 2.5 !important;
+    }
+    .flow-node.is-dimmed,
+    .flow-edge.is-dimmed,
+    .flow-group.is-dimmed,
+    #next-badge.is-dimmed {
+      opacity: 0.2;
+    }
+    .flow-edge {
+      transition: opacity 0.2s ease, stroke 0.2s ease;
+    }
+    .flow-group,
+    #next-badge {
+      transition: opacity 0.2s ease;
+    }
+    .node-setup {
+      fill: color-mix(in srgb, var(--chart-1) 14%, var(--card));
+      stroke: color-mix(in srgb, var(--chart-1) 72%, var(--border));
+    }
+    .node-idle {
+      fill: color-mix(in srgb, var(--primary) 16%, var(--card));
+      stroke: var(--primary);
+    }
+    .node-plan {
+      fill: color-mix(in srgb, var(--chart-2) 14%, var(--card));
+      stroke: color-mix(in srgb, var(--chart-2) 72%, var(--border));
+    }
+    .node-slice {
+      fill: color-mix(in srgb, var(--chart-3) 14%, var(--card));
+      stroke: color-mix(in srgb, var(--chart-3) 72%, var(--border));
+    }
+    .node-exec {
+      fill: color-mix(in srgb, var(--chart-4) 15%, var(--card));
+      stroke: color-mix(in srgb, var(--chart-4) 75%, var(--border));
+    }
+    .node-close {
+      fill: color-mix(in srgb, var(--success) 15%, var(--card));
+      stroke: var(--success);
+    }
+    .node-patch {
+      fill: color-mix(in srgb, var(--warning) 16%, var(--card));
+      stroke: var(--warning);
+    }
+    .filter-btn {
+      border: 1px solid var(--border);
+      color: var(--muted-foreground);
+      background: transparent;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .filter-btn:hover {
+      color: var(--foreground);
+      border-color: var(--primary);
+    }
+    .filter-btn.is-active {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 9999px;
+      vertical-align: middle;
+      margin-right: 5px;
+    }
+  </style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-1.5 space-y-2 min-w-0">
+    <!-- Top compact control row -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs">
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+        <span class="text-[var(--muted-foreground)] font-medium">This repo:</span>
+        <span id="repo-summary" class="font-medium text-[var(--foreground)]">Active Release: None</span>
+        <code id="repo-command" class="font-mono text-[var(--code-foreground)]">/spec-anchor next</code>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Highlight workflow path">
+        <button type="button" data-filter="all" class="filter-btn is-active px-2 py-0.5 rounded-md font-medium whitespace-nowrap">All</button>
+        <button type="button" data-filter="initial" class="filter-btn px-2 py-0.5 rounded-md font-medium whitespace-nowrap">Initial release</button>
+        <button type="button" data-filter="next" class="filter-btn px-2 py-0.5 rounded-md font-medium whitespace-nowrap">Next release</button>
+        <button type="button" data-filter="patch" class="filter-btn px-2 py-0.5 rounded-md font-medium whitespace-nowrap">Patch / Hotfix</button>
+      </div>
+    </div>
+
+    <!-- Responsive SVG Flowchart -->
+    <div class="w-full overflow-x-auto">
+      <svg viewBox="0 0 960 292" class="w-full min-w-[740px] h-auto block" role="img" aria-label="Spec-Anchor workflow state flowchart">
+        <defs>
+          <marker id="arr-muted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--muted-foreground)" />
+          </marker>
+          <marker id="arr-primary" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--primary)" />
+          </marker>
+          <marker id="arr-warning" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--warning)" />
+          </marker>
+          <marker id="arr-success" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--success)" />
+          </marker>
+        </defs>
+
+        <!-- Vertical Slices loop frame -->
+        <g class="flow-group" data-paths="all,initial,next">
+          <rect x="350" y="150" width="258" height="118" rx="12" fill="color-mix(in srgb, var(--chart-4) 5%, transparent)" stroke="color-mix(in srgb, var(--chart-4) 55%, var(--border))" stroke-width="1.25" stroke-dasharray="5 4" />
+          <text x="479" y="142" text-anchor="middle" font-size="12" font-weight="600" fill="var(--muted-foreground)">Vertical Slices Loop (X.Y.N)</text>
+        </g>
+
+        <!-- ===== EDGES ===== -->
+        <!-- 0 -> IDLE -->
+        <g class="flow-edge" data-paths="all,initial">
+          <path d="M 78 88 L 78 115" fill="none" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arr-muted)" />
+          <text x="70" y="106" text-anchor="end" font-size="12" fill="var(--muted-foreground)">ready</text>
+        </g>
+
+        <!-- IDLE -> 1 -->
+        <g class="flow-edge" data-paths="all,initial,next">
+          <path d="M 144 134 L 170 134 L 170 70 L 197 70" fill="none" stroke="var(--primary)" stroke-width="1.75" marker-end="url(#arr-primary)" />
+          <text x="170" y="59" text-anchor="middle" font-size="12" font-weight="600" fill="var(--primary)">vX.Y</text>
+        </g>
+
+        <!-- 1 self-loop DRAFT -->
+        <g class="flow-edge" data-paths="all,initial,next">
+          <path d="M 244 42 C 244 18, 294 18, 294 40" fill="none" stroke="var(--muted-foreground)" stroke-width="1.25" stroke-dasharray="3 2.5" marker-end="url(#arr-muted)" />
+          <text x="269" y="16" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">DRAFT</text>
+        </g>
+
+        <!-- 1 -> 2 -->
+        <g class="flow-edge" data-paths="all,initial,next">
+          <path d="M 338 70 L 393 70" fill="none" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arr-muted)" />
+          <text x="366" y="61" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">LOCKED</text>
+        </g>
+
+        <!-- 2 -> 3 -->
+        <g class="flow-edge" data-paths="all,initial,next">
+          <path d="M 552 70 L 593 70" fill="none" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arr-muted)" />
+        </g>
+
+        <!-- 3 -> 2 (Gap / diff) -->
+        <g class="flow-edge" data-paths="all,initial,next">
+          <path d="M 668 42 C 668 18, 474 18, 474 40" fill="none" stroke="var(--warning)" stroke-width="1.25" stroke-dasharray="4 3" marker-end="url(#arr-warning)" />
+          <text x="571" y="16" text-anchor="middle" font-size="12" fill="var(--warning)">Gap / diff</text>
+        </g>
+
+        <!-- 3 -> 4 -->
+        <g class="flow-edge" data-paths="all,initial,next">
+          <path d="M 740 70 L 797 70" fill="none" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arr-muted)" />
+          <text x="769" y="61" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">OK</text>
+        </g>
+
+        <!-- 4 -> 5 -->
+        <g class="flow-edge" data-paths="all,initial,next">
+          <path d="M 826 98 L 826 163" fill="none" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arr-muted)" />
+        </g>
+
+        <!-- 5 -> 4 (Gap / cycles) -->
+        <g class="flow-edge" data-paths="all,initial,next">
+          <path d="M 922 166 L 922 101" fill="none" stroke="var(--warning)" stroke-width="1.25" stroke-dasharray="4 3" marker-end="url(#arr-warning)" />
+          <text x="874" y="136" text-anchor="middle" font-size="12" fill="var(--warning)">Gap / cycles</text>
+        </g>
+
+        <!-- 5 -> 6 -->
+        <g class="flow-edge" data-paths="all,initial,next">
+          <path d="M 800 194 L 767 194" fill="none" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arr-muted)" />
+        </g>
+
+        <!-- 6 -> 7 -->
+        <g class="flow-edge" data-paths="all,initial,next">
+          <path d="M 636 194 L 601 194" fill="none" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arr-muted)" />
+        </g>
+
+        <!-- 7 -> 8 -->
+        <g class="flow-edge" data-paths="all,initial,next">
+          <path d="M 492 194 L 469 194" fill="none" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arr-muted)" />
+        </g>
+
+        <!-- 8 -> 7 (Fail / next slice) -->
+        <g class="flow-edge" data-paths="all,initial,next">
+          <path d="M 413 222 C 413 247, 545 247, 545 225" fill="none" stroke="var(--warning)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arr-warning)" />
+          <text x="479" y="259" text-anchor="middle" font-size="12" fill="var(--warning)">Fail / next slice</text>
+        </g>
+
+        <!-- 8 -> 9 -->
+        <g class="flow-edge" data-paths="all,initial,next">
+          <path d="M 360 194 L 309 194" fill="none" stroke="var(--success)" stroke-width="1.75" marker-end="url(#arr-success)" />
+          <text x="328" y="185" text-anchor="middle" font-size="12" font-weight="600" fill="var(--success)">OK</text>
+        </g>
+
+        <!-- 9 -> IDLE -->
+        <g class="flow-edge" data-paths="all,initial,next">
+          <path d="M 194 194 L 170 194 L 170 164 L 147 164" fill="none" stroke="var(--success)" stroke-width="1.75" marker-end="url(#arr-success)" />
+          <text x="171" y="211" text-anchor="middle" font-size="12" fill="var(--success)">None</text>
+        </g>
+
+        <!-- IDLE -> PATCH -->
+        <g class="flow-edge" data-paths="all,patch">
+          <path d="M 52 182 L 52 223" fill="none" stroke="var(--warning)" stroke-width="1.75" marker-end="url(#arr-warning)" />
+          <text x="45" y="207" text-anchor="end" font-size="12" fill="var(--warning)">Bug</text>
+        </g>
+
+        <!-- PATCH -> IDLE -->
+        <g class="flow-edge" data-paths="all,patch">
+          <path d="M 104 226 L 104 185" fill="none" stroke="var(--warning)" stroke-width="1.75" marker-end="url(#arr-warning)" />
+          <text x="111" y="207" text-anchor="start" font-size="12" fill="var(--warning)">vX.Y.Z</text>
+        </g>
+
+        <!-- ===== NODES ===== -->
+        <!-- 0: Bootstrap -->
+        <g class="flow-node" data-id="0" data-paths="all,initial" role="button" tabindex="0" aria-label="State 0: Bootstrap">
+          <rect class="node-bg node-setup" x="12" y="32" width="132" height="56" rx="10" stroke-width="1.5" />
+          <text x="78" y="55" text-anchor="middle" font-size="13" font-weight="600" fill="var(--foreground)">0 · Bootstrap</text>
+          <text x="78" y="75" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">docs/ + rule</text>
+        </g>
+
+        <!-- IDLE -->
+        <g class="flow-node" data-id="IDLE" data-paths="all,initial,next,patch" role="button" tabindex="0" aria-label="IDLE: Active Release None">
+          <rect class="node-bg node-idle" x="12" y="118" width="132" height="64" rx="28" stroke-width="2" />
+          <text x="78" y="145" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">IDLE</text>
+          <text x="78" y="165" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">Active: None</text>
+        </g>
+
+        <!-- Patch / Hotfix -->
+        <g class="flow-node" data-id="PATCH" data-paths="all,patch" role="button" tabindex="0" aria-label="Patch or Hotfix fast-track">
+          <rect class="node-bg node-patch" x="12" y="226" width="132" height="56" rx="10" stroke-width="1.75" />
+          <text x="78" y="249" text-anchor="middle" font-size="13" font-weight="600" fill="var(--foreground)">Patch / Hotfix</text>
+          <text x="78" y="269" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">fix + test + tag</text>
+        </g>
+
+        <!-- 1: Design -->
+        <g class="flow-node" data-id="1" data-paths="all,initial,next" role="button" tabindex="0" aria-label="State 1: Design">
+          <rect class="node-bg node-plan" x="200" y="42" width="138" height="56" rx="10" stroke-width="1.5" />
+          <text x="269" y="65" text-anchor="middle" font-size="13" font-weight="600" fill="var(--foreground)">1 · Design</text>
+          <text x="269" y="85" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">design.md</text>
+        </g>
+
+        <!-- 2: Spec / Delta -->
+        <g class="flow-node" data-id="2" data-paths="all,initial,next" role="button" tabindex="0" aria-label="State 2: Spec or Delta">
+          <rect class="node-bg node-plan" x="396" y="42" width="156" height="56" rx="10" stroke-width="1.5" />
+          <text x="474" y="65" text-anchor="middle" font-size="13" font-weight="600" fill="var(--foreground)">2 · Spec / Delta</text>
+          <text id="node-2-sub" x="474" y="85" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">spec.md | +delta.md</text>
+        </g>
+
+        <!-- 3: Audit Spec -->
+        <g class="flow-node" data-id="3" data-paths="all,initial,next" role="button" tabindex="0" aria-label="State 3: Audit Spec">
+          <rect class="node-bg node-plan" x="596" y="42" width="144" height="56" rx="10" stroke-width="1.5" />
+          <text x="668" y="65" text-anchor="middle" font-size="13" font-weight="600" fill="var(--foreground)">3 · Audit Spec</text>
+          <text x="668" y="85" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">diff &amp; coherence</text>
+        </g>
+
+        <!-- 4: Roadmap -->
+        <g class="flow-node" data-id="4" data-paths="all,initial,next" role="button" tabindex="0" aria-label="State 4: Roadmap">
+          <rect class="node-bg node-slice" x="800" y="42" width="148" height="56" rx="10" stroke-width="1.5" />
+          <text x="874" y="65" text-anchor="middle" font-size="13" font-weight="600" fill="var(--foreground)">4 · Roadmap</text>
+          <text x="874" y="85" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">roadmap.md</text>
+        </g>
+
+        <!-- 5: Audit Roadmap -->
+        <g class="flow-node" data-id="5" data-paths="all,initial,next" role="button" tabindex="0" aria-label="State 5: Audit Roadmap">
+          <rect class="node-bg node-slice" x="800" y="166" width="148" height="56" rx="10" stroke-width="1.5" />
+          <text x="874" y="189" text-anchor="middle" font-size="13" font-weight="600" fill="var(--foreground)">5 · Audit Road.</text>
+          <text x="874" y="209" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">100% INV, acyclic</text>
+        </g>
+
+        <!-- 6: Init Status -->
+        <g class="flow-node" data-id="6" data-paths="all,initial,next" role="button" tabindex="0" aria-label="State 6: Init Status">
+          <rect class="node-bg node-setup" x="636" y="166" width="128" height="56" rx="10" stroke-width="1.5" />
+          <text x="700" y="189" text-anchor="middle" font-size="13" font-weight="600" fill="var(--foreground)">6 · Init Status</text>
+          <text x="700" y="209" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">status.md</text>
+        </g>
+
+        <!-- 7: Slice -->
+        <g class="flow-node" data-id="7" data-paths="all,initial,next" role="button" tabindex="0" aria-label="State 7: Implement Slice">
+          <rect class="node-bg node-exec" x="492" y="166" width="106" height="56" rx="10" stroke-width="1.5" />
+          <text x="545" y="189" text-anchor="middle" font-size="13" font-weight="600" fill="var(--foreground)">7 · Slice</text>
+          <text x="545" y="209" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">IN_REVIEW</text>
+        </g>
+
+        <!-- 8: Gate -->
+        <g class="flow-node" data-id="8" data-paths="all,initial,next" role="button" tabindex="0" aria-label="State 8: Slice Gate">
+          <rect class="node-bg node-exec" x="360" y="166" width="106" height="56" rx="10" stroke-width="1.5" />
+          <text x="413" y="189" text-anchor="middle" font-size="13" font-weight="600" fill="var(--foreground)">8 · Gate</text>
+          <text x="413" y="209" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">VERIFIED</text>
+        </g>
+
+        <!-- 9: Close & Tag -->
+        <g class="flow-node" data-id="9" data-paths="all,initial,next" role="button" tabindex="0" aria-label="State 9: Close and Tag">
+          <rect class="node-bg node-close" x="194" y="166" width="112" height="56" rx="10" stroke-width="1.75" />
+          <text x="250" y="189" text-anchor="middle" font-size="13" font-weight="600" fill="var(--foreground)">9 · Close</text>
+          <text x="250" y="209" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">tag vX.Y.0</text>
+        </g>
+
+        <!-- Dynamic NEXT badge positioned by JS over REPO_CONTEXT.nextState -->
+        <g id="next-badge" pointer-events="none" aria-hidden="true">
+          <rect id="next-badge-bg" x="0" y="0" width="46" height="18" rx="9" fill="var(--primary)" />
+          <text id="next-badge-text" x="23" y="13" text-anchor="middle" font-size="12" font-weight="700" fill="var(--primary-foreground)">NEXT</text>
+        </g>
+      </svg>
+    </div>
+
+    <!-- Compact detail bar -->
+    <div id="detail-panel" class="border-t border-[var(--card-border)] pt-2 text-xs space-y-1">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="d-badge" class="px-1.5 py-0.5 rounded font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)]">IDLE</span>
+          <span id="d-title" class="font-semibold text-[var(--foreground)]">Active Release: None</span>
+        </div>
+        <code id="d-cmd" class="font-mono text-[var(--code-foreground)]">/spec-anchor next</code>
+      </div>
+      <p class="text-[var(--muted-foreground)] leading-snug">
+        <strong class="text-[var(--foreground)] font-medium">Deliverable:</strong>
+        <span id="d-deliv">docs/status.md aligned with the latest verified baseline.</span>
+      </p>
+      <p class="text-[var(--muted-foreground)] leading-snug">
+        <strong class="text-[var(--foreground)] font-medium">Exit gate:</strong>
+        <span id="d-gate">Start a new release (1 · Design) or a fast-track bugfix (Patch / Hotfix once docs/spec.md exists).</span>
+      </p>
+    </div>
+
+    <!-- Legend -->
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-xs text-[var(--muted-foreground)]">
+      <span><span class="legend-dot" style="background: var(--chart-1);"></span>Setup</span>
+      <span><span class="legend-dot" style="background: var(--chart-2);"></span>Spec</span>
+      <span><span class="legend-dot" style="background: var(--chart-3);"></span>Slicing</span>
+      <span><span class="legend-dot" style="background: var(--chart-4);"></span>Slice/Gate loop</span>
+      <span><span class="legend-dot" style="background: var(--success);"></span>Close</span>
+      <span><span class="legend-dot" style="background: var(--warning);"></span>Patch / Returns</span>
+    </div>
+  </div>
+
+  <script>
+    // AGENT: update only REPO_CONTEXT from the Contextual Check before writing the artifact.
+    const REPO_CONTEXT = {
+      nextState: 'IDLE', // '0' | 'IDLE' | '1'..'9' | 'PATCH'
+      filter: 'all',     // 'all' | 'initial' | 'next' | 'patch'
+      summary: 'Active Release: None',
+      command: '/spec-anchor next'
+    };
+
+    const STATES = {
+      '0': {
+        badge: 'State 0',
+        title: 'Repository Bootstrap (once per repo)',
+        cmd: '/spec-anchor bootstrap',
+        deliv: 'docs/workflow.md, docs/status.md, docs/releases/, and .agents/rules/spec-anchor.md (no docs/spec.md yet).',
+        gate: 'Directory layout and local rule in place with real test/build commands.'
+      },
+      'IDLE': {
+        badge: 'IDLE',
+        title: 'Active Release: None',
+        cmd: '/spec-anchor next',
+        deliv: 'Global dashboard docs/status.md aligned with the latest verified baseline.',
+        gate: 'Start a new release (1 · Design) or a fast-track bugfix (Patch / Hotfix once docs/spec.md exists).'
+      },
+      '1': {
+        badge: 'State 1',
+        title: 'Release Design (vX.Y-<slug>)',
+        cmd: '/spec-anchor design vX.Y-<slug>',
+        deliv: 'docs/releases/vX.Y-<slug>/design.md + updated Active Release pointer in docs/status.md.',
+        gate: 'LOCKED decisions (explicit overrides), Out of Scope defined, Status: LOCKED in design.md.'
+      },
+      '2': {
+        badge: 'State 2',
+        title: 'Initial Spec or Delta + Spec Update',
+        cmd: '/spec-anchor spec',
+        deliv: 'Initial release: docs/spec.md. Subsequent releases: delta.md (Impact Map + monotonic INV-xx) before updating docs/spec.md.',
+        gate: 'Complete Impact Map (for subsequent releases) and target docs/spec.md.'
+      },
+      '3': {
+        badge: 'State 3',
+        title: 'Delta & Spec Audit',
+        cmd: '/spec-anchor audit-spec',
+        deliv: 'Audited docs/spec.md (and delta.md), checked via git diff <prev-tag> -- docs/spec.md.',
+        gate: 'Zero silent contract changes, monotonic testable invariants, consistent with design.md.'
+      },
+      '4': {
+        badge: 'State 4',
+        title: 'Vertical-Slice Roadmap',
+        cmd: '/spec-anchor roadmap',
+        deliv: 'docs/releases/vX.Y-<slug>/roadmap.md slicing only the delta (X.Y.1..N) with regression-risk INV-xx.',
+        gate: 'Complete draft ordered by dependencies, strictly scoped to the release.'
+      },
+      '5': {
+        badge: 'State 5',
+        title: 'Roadmap Audit',
+        cmd: '/spec-anchor audit-roadmap',
+        deliv: 'Audited docs/releases/vX.Y-<slug>/roadmap.md verified against Impact Map (or initial spec).',
+        gate: '100% delta and INV-xx coverage (new, revised, regression-risk) with acyclic ordering.'
+      },
+      '6': {
+        badge: 'State 6',
+        title: 'Initialize Release Status',
+        cmd: '/spec-anchor init-status',
+        deliv: 'docs/releases/vX.Y-<slug>/status.md (NOT_STARTED or real state) + updated docs/status.md.',
+        gate: 'Both status.md files match objective repository state and baseline tests.'
+      },
+      '7': {
+        badge: 'State 7',
+        title: 'Implement Slice X.Y.N',
+        cmd: '/spec-anchor slice X.Y.N',
+        deliv: 'Minimal code + tests strictly inside slice scope (YAGNI); slice status updated to IN_REVIEW.',
+        gate: 'Only slice files touched, new/updated tests added, status set to IN_REVIEW.'
+      },
+      '8': {
+        badge: 'State 8',
+        title: 'Slice Verification Gate',
+        cmd: '/spec-anchor gate X.Y.N',
+        deliv: 'Full test suite output and anti-drift audit logged in status.md; slice marked VERIFIED.',
+        gate: 'Full regression green, zero unapproved drift; then next slice (7) or State 9.'
+      },
+      '9': {
+        badge: 'State 9',
+        title: 'Release Close & Tagging',
+        cmd: '/spec-anchor close',
+        deliv: 'End-to-end verification, archive banners on roadmap.md/status.md, history row, Active Release: None.',
+        gate: 'User reviews and runs git commit and git tag -a vX.Y.0 manually.'
+      },
+      'PATCH': {
+        badge: 'Patch',
+        title: 'Patch / Hotfix Fast-Track (vX.Y.Z)',
+        cmd: '/spec-anchor patch <bug>',
+        deliv: 'Minimal fix + regression test + history row in docs/status.md (no folder in docs/releases/).',
+        gate: 'Full suite green; user reviews and runs git commit and git tag -a vX.Y.Z manually.'
+      }
+    };
+
+    const nodes = Array.from(document.querySelectorAll('.flow-node'));
+    const edges = Array.from(document.querySelectorAll('.flow-edge'));
+    const groups = Array.from(document.querySelectorAll('.flow-group'));
+    const filterBtns = Array.from(document.querySelectorAll('.filter-btn'));
+    const node2Sub = document.getElementById('node-2-sub');
+    const nextBadge = document.getElementById('next-badge');
+    const nextBadgeBg = document.getElementById('next-badge-bg');
+    const nextBadgeText = document.getElementById('next-badge-text');
+
+    const repoSummary = document.getElementById('repo-summary');
+    const repoCommand = document.getElementById('repo-command');
+    const dBadge = document.getElementById('d-badge');
+    const dTitle = document.getElementById('d-title');
+    const dCmd = document.getElementById('d-cmd');
+    const dDeliv = document.getElementById('d-deliv');
+    const dGate = document.getElementById('d-gate');
+
+    let selectedId = null;
+
+    function positionNextBadge(stateId) {
+      const target = nodes.find(n => n.dataset.id === stateId);
+      if (!target) {
+        nextBadge.setAttribute('opacity', '0');
+        return;
+      }
+      nodes.forEach(n => n.classList.toggle('is-current', n.dataset.id === stateId));
+      const rect = target.querySelector('rect.node-bg');
+      const rx = parseFloat(rect.getAttribute('x'));
+      const ry = parseFloat(rect.getAttribute('y'));
+      const rw = parseFloat(rect.getAttribute('width'));
+      const rh = parseFloat(rect.getAttribute('height'));
+      const bw = 46;
+      const bh = 18;
+      // Place node 5's badge at bottom-right so it clears the upward 5 -> 4 arrow.
+      const bx = rx + rw - 38;
+      const by = stateId === '5' ? (ry + rh - 9) : (ry - 9);
+      nextBadgeBg.setAttribute('x', String(bx));
+      nextBadgeBg.setAttribute('y', String(by));
+      nextBadgeText.setAttribute('x', String(bx + bw / 2));
+      nextBadgeText.setAttribute('y', String(by + 13));
+      nextBadge.dataset.paths = target.dataset.paths || 'all';
+    }
+
+    function selectState(id) {
+      const info = STATES[id];
+      if (!info) return;
+      selectedId = id;
+      nodes.forEach(n => n.classList.toggle('is-selected', n.dataset.id === id));
+      dBadge.textContent = id === REPO_CONTEXT.nextState ? `${info.badge} · NEXT` : info.badge;
+      dTitle.textContent = info.title;
+      dCmd.textContent = id === REPO_CONTEXT.nextState && REPO_CONTEXT.command ? REPO_CONTEXT.command : info.cmd;
+      dDeliv.textContent = info.deliv;
+      dGate.textContent = info.gate;
+    }
+
+    function applyFilter(filter, preserveSelection) {
+      filterBtns.forEach(btn => btn.classList.toggle('is-active', btn.dataset.filter === filter));
+      const match = el => {
+        const list = (el.dataset.paths || '').split(',');
+        return filter === 'all' || list.includes(filter);
+      };
+      nodes.forEach(el => el.classList.toggle('is-dimmed', !match(el)));
+      edges.forEach(el => el.classList.toggle('is-dimmed', !match(el)));
+      groups.forEach(el => el.classList.toggle('is-dimmed', !match(el)));
+      nextBadge.classList.toggle('is-dimmed', !match(nextBadge));
+
+      if (filter === 'initial') {
+        node2Sub.textContent = 'docs/spec.md only';
+      } else if (filter === 'next') {
+        node2Sub.textContent = 'delta.md + spec.md';
+      } else {
+        node2Sub.textContent = 'spec.md | +delta.md';
+      }
+
+      if (!preserveSelection) {
+        const currentNode = nodes.find(n => n.dataset.id === selectedId);
+        if (!currentNode || !match(currentNode)) {
+          const fallback = filter === 'initial' ? '0' : (filter === 'next' ? '2' : (filter === 'patch' ? 'PATCH' : REPO_CONTEXT.nextState));
+          selectState(fallback);
+        }
+      }
+    }
+
+    nodes.forEach(node => {
+      node.addEventListener('click', () => selectState(node.dataset.id));
+      node.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          selectState(node.dataset.id);
+        }
+      });
+    });
+
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => applyFilter(btn.dataset.filter, false));
+    });
+
+    // Initialize from REPO_CONTEXT
+    repoSummary.textContent = REPO_CONTEXT.summary || 'Active Release: None';
+    repoCommand.textContent = REPO_CONTEXT.command || '/spec-anchor next';
+    const initialState = STATES[REPO_CONTEXT.nextState] ? REPO_CONTEXT.nextState : 'IDLE';
+    REPO_CONTEXT.nextState = initialState;
+    const initialFilter = ['all', 'initial', 'next', 'patch'].includes(REPO_CONTEXT.filter) ? REPO_CONTEXT.filter : 'all';
+    positionNextBadge(initialState);
+    applyFilter(initialFilter, true);
+    selectState(initialState);
+  </script>
+</body>
+</html>
