@@ -7,6 +7,7 @@ description: >-
   docs/spec.md, drafting or auditing a vertical-slice roadmap, initializing or
   updating status tracking, implementing or auditing a slice gate, applying a
   Patch/Hotfix fast-track, or closing and tagging a release.
+argument-hint: "[next|step|0-9|patch] [args]"
 ---
 
 # Spec-Anchor Workflow
@@ -14,23 +15,39 @@ description: >-
 Multi-release workflow separating the **living system contract** (`docs/spec.md`)
 from **immutable per-release packages** (`docs/releases/vX.Y-<slug>/`).
 
-## State Routing
+## Invocation & Routing
 
-Read only the reference needed for the current state (if invoked without a specific state, read `docs/status.md` if present to infer the current state and confirm before acting):
+- **Explicit command:** `/spec-anchor <command|0-9|patch> [args]` (e.g., `/spec-anchor design v1.1-polish`, `/spec-anchor slice 1.1.1`, `/spec-anchor 8`). Numeric shortcuts `0`–`9` map to the states below. Check `docs/status.md` (and relevant active release files) first: if prerequisites / the previous exit gate are met, proceed directly; if invoked out of order or required inputs are missing (e.g., `<vX.Y-slug>` for State 1 or `<bug>` for Patch), warn and ask confirmation before writing.
+- **Auto-detect (`next` or no argument):** `/spec-anchor next` or `/spec-anchor` inspects repository state using **Next-Step Inference** below, reports the inferred step and exact command, and **always asks confirmation before modifying files**.
+- **Natural language:** plain-language requests without `/` route through the same table.
 
-| State | Goal | Reference | Templates | Deliverable | Exit Gate |
-| --- | --- | --- | --- | --- | --- |
-| **0** | Repo bootstrap | [bootstrap-and-design.md](./references/bootstrap-and-design.md) | [spec-anchor-rule.md](./resources/spec-anchor-rule.md), [workflow.md](./resources/workflow.md), [status-global.md](./resources/status-global.md) | `docs/`, `docs/releases/`, `.agents/rules/spec-anchor.md` | Structure and rule in place |
-| **1** | Release design | [bootstrap-and-design.md](./references/bootstrap-and-design.md) | [design.md](./resources/design.md) | `docs/releases/vX.Y-<slug>/design.md` + updated `docs/status.md` | `LOCKED` decisions + `Out of Scope` |
-| **2** | Delta & spec update | [delta-and-spec.md](./references/delta-and-spec.md) | [delta.md](./resources/delta.md) | `delta.md` (after initial spec) + updated `docs/spec.md` | Complete Impact Map + target spec |
-| **3** | Delta & spec audit | [delta-and-spec.md](./references/delta-and-spec.md) | — | Audited `docs/spec.md` (& `delta.md` if present) | Consistent spec (and clean `git diff <prev-tag> -- docs/spec.md`) |
-| **4** | Slice roadmap | [roadmap-and-status.md](./references/roadmap-and-status.md) | [roadmap.md](./resources/roadmap.md) | `docs/releases/vX.Y-<slug>/roadmap.md` | Delta sliced in dependency order |
-| **5** | Roadmap audit | [roadmap-and-status.md](./references/roadmap-and-status.md) | — | Audited `roadmap.md` | 100% delta/INV coverage, no cycles |
-| **6** | Init release status | [roadmap-and-status.md](./references/roadmap-and-status.md) | [status-release.md](./resources/status-release.md) | Release `status.md` + updated `docs/status.md` | Active release pointer matches repo |
-| **7** | Implement slice | [slice-and-release.md](./references/slice-and-release.md) | — | Code + tests; release `status.md` → `IN_REVIEW` | Only slice scope touched |
-| **8** | Slice verification gate | [slice-and-release.md](./references/slice-and-release.md) | — | Passing suite + audit; `status.md` → `VERIFIED` | Full regression green, anti-drift held |
-| **9** | Release close & tag | [slice-and-release.md](./references/slice-and-release.md) | — | Frozen release folder + updated `docs/status.md` | End-to-end verified; user commits & tags |
-| **Patch** | Bugfix / Hotfix | [slice-and-release.md](./references/slice-and-release.md) | — | Fix + regression test + row in `docs/status.md` | Full suite green; user tags `vX.Y.Z` |
+Read only the reference needed for the current state:
+
+| State | Command | Goal | Reference | Templates | Deliverable | Exit Gate |
+| --- | --- | --- | --- | --- | --- | --- |
+| **0** | `bootstrap` | Repo bootstrap | [bootstrap-and-design.md](./references/bootstrap-and-design.md) | [spec-anchor-rule.md](./resources/spec-anchor-rule.md), [workflow.md](./resources/workflow.md), [status-global.md](./resources/status-global.md) | `docs/`, `docs/releases/`, `.agents/rules/spec-anchor.md` | Structure and rule in place |
+| **1** | `design [vX.Y-<slug>]` | Release design | [bootstrap-and-design.md](./references/bootstrap-and-design.md) | [design.md](./resources/design.md) | `docs/releases/vX.Y-<slug>/design.md` + updated `docs/status.md` | `LOCKED` decisions + `Out of Scope` |
+| **2** | `spec` *(or `delta`)* | Spec / delta update | [delta-and-spec.md](./references/delta-and-spec.md) | [delta.md](./resources/delta.md) | `delta.md` (after initial spec) + updated `docs/spec.md` | Complete Impact Map + target spec |
+| **3** | `audit-spec` | Delta & spec audit | [delta-and-spec.md](./references/delta-and-spec.md) | — | Audited `docs/spec.md` (& `delta.md` if present) | Consistent spec (and clean `git diff <prev-tag> -- docs/spec.md`) |
+| **4** | `roadmap` | Slice roadmap | [roadmap-and-status.md](./references/roadmap-and-status.md) | [roadmap.md](./resources/roadmap.md) | `docs/releases/vX.Y-<slug>/roadmap.md` | Delta sliced in dependency order |
+| **5** | `audit-roadmap` | Roadmap audit | [roadmap-and-status.md](./references/roadmap-and-status.md) | — | Audited `roadmap.md` | 100% delta/INV coverage, no cycles |
+| **6** | `init-status` | Init release status | [roadmap-and-status.md](./references/roadmap-and-status.md) | [status-release.md](./resources/status-release.md) | Release `status.md` + updated `docs/status.md` | Active release pointer matches repo |
+| **7** | `slice [X.Y.N]` | Implement slice | [slice-and-release.md](./references/slice-and-release.md) | — | Code + tests; release `status.md` → `IN_REVIEW` | Only slice scope touched |
+| **8** | `gate [X.Y.N]` | Slice verification gate | [slice-and-release.md](./references/slice-and-release.md) | — | Passing suite + audit; `status.md` → `VERIFIED` | Full regression green, anti-drift held |
+| **9** | `close` | Release close & tag | [slice-and-release.md](./references/slice-and-release.md) | — | Frozen release folder + updated `docs/status.md` | End-to-end verified; user commits & tags |
+| **Patch** | `patch [<bug>]` | Bugfix / Hotfix | [slice-and-release.md](./references/slice-and-release.md) | — | Fix + regression test + row in `docs/status.md` | Full suite green; user tags `vX.Y.Z` |
+
+## Next-Step Inference
+
+- `docs/status.md` missing → State **0** (`bootstrap`).
+- `Active Release: None` → State **1** (`design`) — or `patch` for a bugfix.
+- `State 1 (Design)` → read active `design.md`: if `Status` is not `LOCKED`, resume State **1** (`design`); if `LOCKED`, State **2** (`spec`).
+- `State 2 (Spec/Delta)` → State **3** (`audit-spec`).
+- `State 3 (Spec Audited)` → State **4** (`roadmap`).
+- `State 4 (Roadmap)` → State **5** (`audit-roadmap`).
+- `State 5 (Roadmap Audited)` → State **6** (`init-status`).
+- `State 6+` → read active release `status.md`: any slice `IN_REVIEW` → State **8** (`gate <slice>`); else first slice `IN_PROGRESS` or `NOT_STARTED` → State **7** (`slice <slice>`); all slices `VERIFIED` (or `Current slice: None (ready for State 9)`) → State **9** (`close`).
+- Missing or inconsistent state → report the mismatch and ask the user which state to run.
 
 ## Cross-Cutting Rules
 

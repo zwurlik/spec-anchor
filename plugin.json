@@ -1,12 +1,13 @@
 {
   "name": "spec-anchor",
   "displayName": "Spec-Anchor",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "repository": "https://github.com/zwurlik/spec-anchor",
   "description": "Iterative Spec-Anchor + Vertical Slices workflow for multi-release software projects: living spec, release deltas, impact maps, slice gates, and patch fast-track.",
   "suggestedPrompts": [
     "/spec-anchor-help",
-    "Bootstrap Spec-Anchor docs and rule in this repository",
-    "Start design for the next release"
+    "/spec-anchor next",
+    "/spec-anchor bootstrap",
+    "/spec-anchor design"
   ]
 }

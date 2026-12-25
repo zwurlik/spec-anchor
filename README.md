@@ -40,10 +40,14 @@ Small bugfixes that restore already-specified behavior use the **Patch/Hotfix** 
 ## Quickstart
 
 - **Show cheat-sheet & current repo state:** `/spec-anchor-help`
-- **Bootstrap a new repository:** `Bootstrap Spec-Anchor docs and rule in this repository`
-- **Plan the next release:** `Start release v1.1-polish design` → `Write delta.md and update docs/spec.md`
-- **Run a slice:** `Implement Slice 1.1.1` → `Run the verification gate for Slice 1.1.1`
-- **Close a release:** `Prepare close checklist for release v1.1-polish`
+- **Auto-detect next step (with confirmation):** `/spec-anchor next` (or `/spec-anchor`)
+- **Bootstrap a new repository:** `/spec-anchor bootstrap`
+- **Plan the next release:** `/spec-anchor design v1.1-polish` → `/spec-anchor spec` → `/spec-anchor audit-spec` → `/spec-anchor roadmap` → `/spec-anchor audit-roadmap` → `/spec-anchor init-status`
+- **Run a slice:** `/spec-anchor slice 1.1.1` → `/spec-anchor gate 1.1.1`
+- **Close a release:** `/spec-anchor close`
+- **Patch / hotfix:** `/spec-anchor patch <bug>`
+
+Numeric shortcuts (`0–9`) and natural-language prompts also work.
 
 ## Design Principles
 
