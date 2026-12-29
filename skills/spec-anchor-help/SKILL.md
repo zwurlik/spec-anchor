@@ -130,6 +130,7 @@ Run `/spec-anchor next` (or `/spec-anchor`) to auto-detect the next step with co
 2. **Monotonic `INV-xx` IDs:** never recycle IDs; mark revisions `[rev vX.Y]` and removals `DEPRECATED`.
 3. **Anti-drift + full regression:** fix audit deviations in code (update `docs/spec.md` only for real gaps) and run the full test suite on every gate.
 4. **Safe Git policy:** `git commit`, `git tag`, and `git push` are always reviewed and executed by the user.
+5. **Hybrid chat sessions:** keep `0–3`, `4–6`, and `7⇄8` (per slice) in the same chat; open a new chat before `1` (from `IDLE`), `4`, each `7`, `9`, and `patch` (fresh-context audit optional on `3/5/8`).
 
 ## Mermaid Fallback Diagram
 

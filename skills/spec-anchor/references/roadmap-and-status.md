@@ -18,7 +18,7 @@
 
 ## State 5 — Roadmap Audit
 
-Verify before moving on:
+Verify before moving on (if the host supports read-only subagents, delegate this audit to a fresh-context subagent to avoid author confirmation bias):
 
 1. Every entry in `delta.md`'s Impact Map (or every subsystem/contract in `docs/spec.md` for the initial baseline release) is owned by at least one slice.
 2. Every new or revised `INV-xx` is covered by a slice and a test.
@@ -38,4 +38,4 @@ Resolve gaps with the user if needed (optionally using `/grill-me`). Update **Ac
 3. Update `docs/status.md`: set **Active Release** to `vX.Y-<slug>` with `State: State 6 (Ready for Implementation)`, `docs/releases/vX.Y-<slug>/status.md`, and the current slice.
 4. Do not modify `design.md`, `delta.md`, `docs/spec.md`, or `roadmap.md`.
 
-**Exit gate:** both `docs/status.md` and release `status.md` reflect objective repo reality.
+**Exit gate:** both `docs/status.md` and release `status.md` reflect objective repo reality. Append a 1-line hint recommending a **new chat** for the current slice (`/spec-anchor slice <X.Y.N>`).

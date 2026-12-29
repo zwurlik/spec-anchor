@@ -75,6 +75,14 @@ flowchart LR
 
 Numeric shortcuts (`0–9`) and natural-language prompts also work.
 
+## Recommended Chat Sessions (Hybrid)
+
+Keep related turns together while resetting context at major phase boundaries (the skill prints a 1-line hint when crossing one):
+
+- **Same chat:** `0 → 1 → 2 → 3` (bootstrap/design/spec/audit), `4 → 5 → 6` (roadmap/audit/init), and `7 ⇄ 8` within the same slice.
+- **New chat:** before `1 design` (from `IDLE`), `4 roadmap`, each `7 slice X.Y.N`, `9 close`, and every `patch`.
+- **Fresh audits (optional):** on States `3`, `5`, and `8`, delegate verification to a fresh-context read-only subagent if your host supports it (otherwise use a dedicated chat for high-risk gates).
+
 ## Design Principles
 
 - Pure semantic filenames (no numeric prefixes)

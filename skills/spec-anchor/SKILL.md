@@ -40,7 +40,7 @@ Read only the reference needed for the current state:
 ## Next-Step Inference
 
 - `docs/status.md` missing → State **0** (`bootstrap`).
-- `Active Release: None` → State **1** (`design`) — or `patch` for a bugfix.
+- `Active Release: None` → State **1** (`design`) — or `patch` for a bugfix once `docs/spec.md` exists.
 - `State 1 (Design)` → read active `design.md`: if `Status` is not `LOCKED`, resume State **1** (`design`); if `LOCKED`, State **2** (`spec`).
 - `State 2 (Spec/Delta)` → State **3** (`audit-spec`).
 - `State 3 (Spec Audited)` → State **4** (`roadmap`).
@@ -56,5 +56,6 @@ Read only the reference needed for the current state:
 - **Monotonic invariant IDs:** `INV-xx` IDs are never recycled. Keep the ID when revising (`[rev vX.Y]`); mark removals `DEPRECATED`.
 - **Canonical read order:** `docs/status.md` (keep `Active Release` updated across States 1–9) → active `docs/releases/vX.Y-<slug>/` files → `docs/spec.md`.
 - **Language matching:** write generated docs in the existing repository's documentation language (default to English for new repos).
-- **Tool-agnostic:** never assume external skills or chat tools. Interactive clarification (e.g., `/grill-me`) is optional during audits (States 3 and 5).
+- **Tool-agnostic:** never assume external skills or chat tools. Interactive clarification (e.g., `/grill-me`) is optional during audits (States 3 and 5). Fresh-context read-only subagents are also optional for audits (States 3, 5, and 8) when supported by the host; otherwise recommend a dedicated chat for high-risk gates.
+- **Hybrid chat sessions:** keep `0 → 1 → 2 → 3`, `4 → 5 → 6`, and `7 ⇄ 8` (within the same slice) in the same chat. Recommend a **new chat** before `1` (`design` when starting a release from `IDLE`), `4` (`roadmap`), each `7` (`slice X.Y.N`), `9` (`close`), and each `patch`. Whenever an exit gate finishes and the next step crosses a chat boundary (after `3`, `6`, `8`, `9`, or `patch`) — or `/spec-anchor next` detects a boundary step in an ongoing chat — append a non-blocking 1-line hint recommending a new chat for the next command.
 - **Safe Git policy:** never run `git commit`, `git tag`, or `git push` without explicit user confirmation. Output exact commands for the user to review and execute.

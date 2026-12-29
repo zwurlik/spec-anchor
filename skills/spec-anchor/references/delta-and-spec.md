@@ -27,7 +27,7 @@ Update **Active Release** in `docs/status.md` to `State 2 (Spec/Delta)`.
 
 ## State 3 — Delta & Spec Audit
 
-1. Cross-check:
+1. Cross-check (if the host supports read-only subagents, run this check in a fresh-context subagent to avoid author confirmation bias):
    - Every `LOCKED` decision and override in `design.md` is reflected in `docs/spec.md` (and `delta.md`, if present).
    - Every `Out of Scope` item is respected (zero speculative features).
    - For subsequent releases (when `delta.md` exists), run `git diff <prev-tag> -- docs/spec.md` and confirm every hunk is accounted for in `delta.md` (no silent contract changes).
@@ -36,4 +36,4 @@ Update **Active Release** in `docs/status.md` to `State 2 (Spec/Delta)`.
 3. Update `design.md` only if a genuinely new conceptual decision is agreed upon.
 4. Update **Active Release** in `docs/status.md` to `State 3 (Spec Audited)`.
 
-**Exit gate:** `design.md` and `docs/spec.md` are mutually consistent (and for subsequent releases, `delta.md` matches `git diff <prev-tag> -- docs/spec.md`).
+**Exit gate:** `design.md` and `docs/spec.md` are mutually consistent (and for subsequent releases, `delta.md` matches `git diff <prev-tag> -- docs/spec.md`). Append a 1-line hint recommending a **new chat** for State 4 (`/spec-anchor roadmap`).
